@@ -10,12 +10,12 @@ from app.utils.auth import (
     verify_password,
     create_tokens,
     decode_refresh_token,
-    get_current_user,
+
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# -------- Register --------
+
 @router.post("/register", response_model=UserOut)
 async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == user_in.email))
@@ -29,7 +29,6 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
     await db.refresh(user)
     return user
 
-# -------- Login --------
 @router.post("/login", response_model=Token)
 async def login(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == user_in.email))
@@ -40,7 +39,6 @@ async def login(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
     access_token, refresh_token = create_tokens(user.id)
     return Token(access_token=access_token, refresh_token=refresh_token)
 
-# -------- Refresh Token --------
 @router.post("/refresh", response_model=Token)
 async def refresh_token(request: RefreshTokenRequest):
     payload = decode_refresh_token(request.refresh_token)
@@ -48,23 +46,3 @@ async def refresh_token(request: RefreshTokenRequest):
     access_token, refresh_token = create_tokens(user_id)
     return Token(access_token=access_token, refresh_token=refresh_token)
 
-# -------- Logout --------
-blacklisted_tokens: set[str] = set()  # in production, use Redis or DB
-
-@router.post("/logout")
-async def logout(token: str = Depends(get_current_user)):
-    # Here we just blacklist refresh token (you can do both)
-    blacklisted_tokens.add(token)
-    return {"msg": "Logged out successfully"}
-
-# -------- Protected Route Example --------
-@router.get("/me", response_model=UserOut)
-async def read_users_me(
-    user_id: int = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalars().first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user

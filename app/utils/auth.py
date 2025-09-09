@@ -57,7 +57,3 @@ def decode_refresh_token(token: str):
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
-# ---------------- Dependency ----------------
-async def get_current_user(token: str = Depends(oauth2_scheme)):
-    payload = decode_access_token(token)
-    return int(payload.get("sub"))
